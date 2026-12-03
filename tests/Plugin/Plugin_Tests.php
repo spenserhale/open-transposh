@@ -85,4 +85,49 @@ class Plugin_Tests extends WP_UnitTestCase {
 		$this->assertContains( 'team-work', $parts );
 		$this->assertContains( 'team work', $parts );
 	}
+
+	/**
+	 * WordPress 7.0 deprecates addslashes_gpc() (Trac r61590). posts_where_request() used it
+	 * to slash every term it interpolates into its LIKE clauses - once per search term and
+	 * once per matching stored original - so both call sites must use wp_slash() and keep
+	 * escaping quotes the same way.
+	 */
+	public function testPostsWhereRequestSlashesTermsWithoutDeprecatedAddslashesGpc(): void {
+		global $wpdb, $wp_query;
+		$plugin            = $this->get_plugin();
+		$translation_table = $wpdb->prefix . \TRANSLATIONS_TABLE;
+
+		// a CLI request carries no language in its URL, so pin the language the stored row must have
+		$previous_target_language = $plugin->target_language;
+		$plugin->target_language   = 'en';
+
+		// the second call site only runs for a stored translation that contains the search term
+		$inserted = $wpdb->insert(
+			$translation_table,
+			array(
+				'original'      => 'It\'s "quoted" world',
+				'lang'          => 'en',
+				'translated'    => "it's",
+				'translated_by' => 'auto',
+				'source'        => 1,
+			)
+		);
+		$this->assertNotFalse( $inserted, 'the fixture row must be inserted: ' . $wpdb->last_error );
+
+		$previous_query_vars      = $wp_query->query_vars;
+		$wp_query->query_vars['s'] = "it's";
+		$plugin->pre_post_search( $wp_query );
+
+		try {
+			[ $where, $errors ] = $this->call_capturing_errors( static fn(): string => $plugin->posts_where_request( '' ) );
+		} finally {
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$translation_table} WHERE original = %s", 'It\'s "quoted" world' ) );
+			$wp_query->query_vars    = $previous_query_vars;
+			$plugin->target_language = $previous_target_language;
+		}
+
+		$this->assertEmpty( $errors, 'Expected no deprecations, got: ' . implode( ', ', $errors ) );
+		$this->assertStringContainsString( "LIKE '%it\\'s%'", $where, 'the search term must still be slashed' );
+		$this->assertStringContainsString( 'LIKE \'%It\\\'s \"quoted\" world%\'', $where, 'the matching stored original must still be slashed' );
+	}
 }

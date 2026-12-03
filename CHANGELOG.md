@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 Releases up to 2.1.7 predate this file; see the [GitHub releases](https://github.com/spenserhale/open-transposh/releases).
 
+## [Unreleased]
+
+### Fixed
+
+- The extra search `WHERE` clause no longer calls `addslashes_gpc()`, deprecated in WordPress 7.0. It slashes search terms with `wp_slash()` instead, which is all `addslashes_gpc()` has done since WordPress 3.6, so the generated SQL is unchanged (`Plugin::posts_where_request()`).
+
 ## [2.1.8] - 2026-11-19
 
 ### Fixed

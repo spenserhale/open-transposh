@@ -1100,10 +1100,10 @@ class Plugin {
 			foreach ( (array) $q['search_terms'] as $term ) {
 				// now we'll get possible translations for this term
 				$possible_original_terms = $this->database->get_orignal_phrases_for_search_term( $term, $this->target_language );
-				$term                    = addslashes_gpc( $term );
+				$term                    = wp_slash( $term );
 				$search                  .= "{$searchand}(({$GLOBALS['wpdb']->posts}.post_title LIKE '{$n}{$term}{$n}') OR ({$GLOBALS['wpdb']->posts}.post_content LIKE '{$n}{$term}{$n}')";
 				foreach ( (array) $possible_original_terms as $term ) {
-					$term   = addslashes_gpc( $term );
+					$term   = wp_slash( $term );
 					$search .= " OR ({$GLOBALS['wpdb']->posts}.post_title LIKE '{$n}{$term}{$n}') OR ({$GLOBALS['wpdb']->posts}.post_content LIKE '{$n}{$term}{$n}')";
 				}
 				// we moved this to here, so it really closes all of them
