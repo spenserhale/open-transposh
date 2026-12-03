@@ -14,20 +14,21 @@ Active when the `enable_search_translate` option is on (the default) and the req
 
 - The search string is split on whitespace, commas, `+` and quotes. A quoted phrase without a line break becomes one term with its quotes removed.
 - A post matches when its title or content contains every term. When there is more than one term, the whole search string is also matched as one phrase.
-- For each term at least three characters long (counted after SQL escaping), stored translations in the target language whose translated text contains the term add their original phrases to the match. When one original contains another, only the shorter is kept. The typed term is HTML-decoded before it is matched.
+- `%`, `_` and `\` in a term match those characters, as they do in WordPress search.
+- For each term at least three characters long, stored translations in the target language whose translated text contains the term add their original phrases to the match. When one original contains another, only the shorter is kept. The typed term is HTML-decoded before it is matched.
 - A `sentence` search treats the whole string as one term; an `exact` search drops the `%` wildcards. Both flags are read from the main query.
 - Password-protected posts are excluded for visitors who are not logged in.
 
 Known defects today:
 
 - Leading and trailing `n`, `r` and `\` are trimmed from every term: `run` is searched as `u`, `new road` as `ew road`.
-- `%`, `_` and `\` act as `LIKE` metacharacters in the post clause and in the translation lookup: `foo_bar` also matches `foo bar`, and `C:\path` matches `C:path` while missing `C:\path`.
 
 ## Acceptance criteria
 
 - A search for a stored translation finds the post holding the original text (`tests/Plugin/Plugin_Tests.php::testSearchFindsTheOriginalOfAStoredTranslation`).
 - Every term must match, and the whole phrase is also tried (`tests/Plugin/Plugin_Tests.php::testSearchRequiresEveryTermToMatch`).
 - Quotes and accented characters match (`tests/Plugin/Plugin_Tests.php::testSearchMatchesQuotesAndAccents`).
+- `%`, `_` and `\` match literally, in the clause (`testSearchClauseForTypedTerm`) and in the posts found (`testSearchMatchesMetacharactersLiterally`), and in the lookup (`tests/Database/Database_Tests.php::testGetOriginalPhrasesForSearchTermMatchesTheTermLiterally`).
 - The generated clause is pinned character for character (`tests/Plugin/Plugin_Tests.php::testSearchClauseForTypedTerm`), as are `sentence` and `exact` modes (`testSentenceSearchUsesTheWholeStringAsOneTerm`, `testExactSearchDropsTheWildcards`).
 - The lookup keeps the shortest of nested originals and decodes the typed term (`tests/Database/Database_Tests.php::testGetOriginalPhrasesForSearchTermDecodesEntitiesAndKeepsTheShortestOriginal`).
 
@@ -43,4 +44,4 @@ Known defects today:
 
 ## Decisions
 
-- None recorded yet; the [hardening plan](../plans/2026-12-03-search-sql-hardening.md) lands one with its literal-matching step.
+- [0003: Match LIKE metacharacters literally in search](../decisions/0003-match-search-wildcards-literally.md)

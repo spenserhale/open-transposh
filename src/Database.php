@@ -1017,20 +1017,28 @@ SQL;
 	 * @return array Original phrases in which $term appears
 	 */
 	function get_orignal_phrases_for_search_term( $term, $language ) {
-		$n        = '%';
-		$term     = esc_sql( html_entity_decode( $term, ENT_NOQUOTES, 'UTF-8' ) );
-		$language = esc_sql( $language );
-		$query    = "SELECT original" .
-		            " FROM `{$this->translation_table}`" .
-		            " WHERE `lang` = '$language'" .
-		            " AND `translated` LIKE '{$n}{$term}{$n}'";
-		//TODO wait for feedbacks to see if we should put a limit here.
-		LogService::legacy_log( $query, 4 );
+		$wpdb = $GLOBALS['wpdb'];
+
+		// Stored translations are plain text, so the typed term is decoded before it is matched.
+		$term   = html_entity_decode( $term, ENT_NOQUOTES, 'UTF-8' );
 		$result = array();
 		if ( strlen( $term ) < 3 ) {
 			return $result;
 		}
-		$rows = $GLOBALS['wpdb']->get_results( $query );
+		// %, _ and \ match literally (decision 0003); the values reach the query only as prepare() arguments.
+		// The sniffer cannot see either fact: the table name is interpolated into prepare() and the
+		// prepared string reaches get_results() through a variable, so the prepared-SQL sniffs are off here.
+		// phpcs:disable WordPress.DB.PreparedSQL -- the table name is class-owned, the values are prepared.
+		$like  = '%' . $wpdb->esc_like( $term ) . '%';
+		$query = $wpdb->prepare(
+			"SELECT original FROM `{$this->translation_table}` WHERE `lang` = %s AND `translated` LIKE %s",
+			$language,
+			$like
+		);
+		//TODO wait for feedbacks to see if we should put a limit here.
+		LogService::legacy_log( $wpdb->remove_placeholder_escape( $query ), 4 );
+		$rows = $wpdb->get_results( $query );
+		// phpcs:enable WordPress.DB.PreparedSQL
 
 		foreach ( $rows as $row ) {
 			$addme = true;

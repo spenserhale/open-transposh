@@ -202,6 +202,32 @@ class Plugin_Tests extends WP_UnitTestCase {
 			array( 'salut' ),
 			'(' . self::like( '%salut%' ) . ' OR ' . self::like( '%Hello world%' ) . ')',
 		);
+
+		// esc_like() adds a backslash before each metacharacter. prepare() then escapes that backslash,
+		// so the SQL text shows two of them.
+		yield 'an underscore is matched literally' => array(
+			'x_y',
+			array( 'x_y' ),
+			'(' . self::like( '%x\\\\_y%' ) . ')',
+		);
+
+		yield 'a percent sign is matched literally' => array(
+			'100%',
+			array( '100%' ),
+			'(' . self::like( '%100\\\\%%' ) . ')',
+		);
+
+		yield 'a backslash is matched literally' => array(
+			'C:\path',
+			array( 'C:\path' ),
+			'(' . self::like( '%C:\\\\\\\\path%' ) . ')',
+		);
+
+		yield 'percent, underscore and backslash together' => array(
+			'a%b_c\d',
+			array( 'a%b_c\d' ),
+			'(' . self::like( '%a\\\\%b\\\\_c\\\\\\\\d%' ) . ')',
+		);
 	}
 
 	/**
@@ -210,10 +236,10 @@ class Plugin_Tests extends WP_UnitTestCase {
 	 * @return iterable<string, array> Typed term, the terms the plugin extracts, and the expected clause body, in that order.
 	 */
 	public static function search_clause_quirk_provider(): iterable {
-		yield 'QUIRK: trim() strips a trailing r, and _ acts as a wildcard' => array(
+		yield 'QUIRK: trim() strips a trailing r' => array(
 			'foo_bar',
 			array( 'foo_ba' ),
-			'(' . self::like( '%foo_ba%' ) . ')',
+			'(' . self::like( '%foo\\\\_ba%' ) . ')',
 		);
 
 		yield 'QUIRK: trim() strips a leading n' => array(
@@ -232,18 +258,6 @@ class Plugin_Tests extends WP_UnitTestCase {
 			'\path',
 			array( 'path' ),
 			'(' . self::like( '%path%' ) . ')',
-		);
-
-		yield 'QUIRK: % acts as a wildcard' => array(
-			'100%',
-			array( '100%' ),
-			'(' . self::like( '%100%%' ) . ')',
-		);
-
-		yield 'QUIRK: \ is the LIKE escape character' => array(
-			'C:\path',
-			array( 'C:\path' ),
-			'(' . self::like( '%C:\\\\path%' ) . ')',
 		);
 	}
 
@@ -323,6 +337,42 @@ class Plugin_Tests extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A term keeps its `%`, `_` and `\` all the way into the database: the search finds only the
+	 * posts that contain those characters.
+	 *
+	 * @return iterable<string, array> Typed term and the names of the fixtures the search finds, in that order.
+	 */
+	public static function search_metacharacter_provider(): iterable {
+		yield 'an underscore is matched literally' => array(
+			'foo_bar',
+			array( 'underscore' ),
+		);
+
+		yield 'a percent sign is matched literally' => array(
+			'100%',
+			array( 'percent' ),
+		);
+
+		yield 'a backslash is matched literally' => array(
+			'C:\path',
+			array( 'backslash' ),
+		);
+	}
+
+	/**
+	 * Pins the posts found for searches containing `%`, `_` or `\`.
+	 *
+	 * @param string $typed                  What the visitor typed in the search box.
+	 * @param array  $expected_fixture_names Sorted names of the fixtures the search finds.
+	 */
+	#[DataProvider( 'search_metacharacter_provider' )]
+	public function testSearchMatchesMetacharactersLiterally( string $typed, array $expected_fixture_names ): void {
+		$this->search_fixtures();
+
+		$this->assertSame( $expected_fixture_names, $this->search_fixture_names_for( $typed ) );
+	}
+
+	/**
 	 * The posts a search finds today, for the behaviors the hardening changes; each fix commits its new expectation.
 	 *
 	 * @return iterable<string, array> Typed term and the names of the fixtures the search finds, in that order.
@@ -331,21 +381,6 @@ class Plugin_Tests extends WP_UnitTestCase {
 		yield 'QUIRK: run is searched as u' => array(
 			'run',
 			array( 'accent', 'literal', 'words' ),
-		);
-
-		yield 'QUIRK: _ matches any character' => array(
-			'foo_bar',
-			array( 'space', 'underscore' ),
-		);
-
-		yield 'QUIRK: % matches anything' => array(
-			'100%',
-			array( 'hundred', 'percent' ),
-		);
-
-		yield 'QUIRK: C:\path finds C:path instead' => array(
-			'C:\path',
-			array( 'colonpath' ),
 		);
 	}
 

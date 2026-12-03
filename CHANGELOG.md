@@ -12,6 +12,10 @@ Releases up to 2.1.7 predate this file; see the [GitHub releases](https://github
 
 - The extra search `WHERE` clause is built with `$wpdb->prepare()` instead of interpolating slash-escaped values, as the security guide asks of rewritten queries. The generated SQL is unchanged (`Plugin::posts_where_request()`).
 
+### Fixed
+
+- Search terms containing `_`, `%` or `\` now match those characters literally, in both the post clause and the stored-translation lookup, as they do in WordPress search. `_` and `%` no longer act as wildcards, so `foo_bar` no longer matches `foo bar`, and a search for `C:\path` finds `C:\path` instead of `C:path`.
+
 ## [2.1.9] - 2026-12-03
 
 ### Fixed

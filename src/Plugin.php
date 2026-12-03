@@ -1128,8 +1128,9 @@ class Plugin {
 	/**
 	 * Builds the title and content comparison for one search term
 	 *
-	 * The term reaches the query only as a prepare() argument, never in the query text. prepare() masks
-	 * literal % in the result until $wpdb->query() removes the mask, exactly as core's own search clause does.
+	 * %, _ and \ in the term match literally (decision 0003). The term reaches the query only as a
+	 * prepare() argument, never in the query text. prepare() masks literal % in the result until
+	 * $wpdb->query() removes the mask, exactly as core's own search clause does.
 	 *
 	 * @param string $wildcard '%' to match anywhere in a field, '' for an exact search.
 	 * @param string $term     The term to find.
@@ -1138,7 +1139,7 @@ class Plugin {
 	 */
 	private function get_post_like_clause( string $wildcard, string $term ): string {
 		$wpdb = $GLOBALS['wpdb'];
-		$like = $wildcard . $term . $wildcard;
+		$like = $wildcard . $wpdb->esc_like( $term ) . $wildcard;
 
 		return $wpdb->prepare( "({$wpdb->posts}.post_title LIKE %s) OR ({$wpdb->posts}.post_content LIKE %s)", $like, $like );
 	}

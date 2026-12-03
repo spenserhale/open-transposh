@@ -363,18 +363,20 @@ class Database_Tests extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Characterizes get_orignal_phrases_for_search_term() ahead of its SQL rewrite: the term
-	 * reaches LIKE unescaped, so `_` currently matches any character.
+	 * %, _ and \ match literally in the lookup (decision 0003), so a term finds only the
+	 * translations that contain the term itself.
 	 */
-	public function testGetOriginalPhrasesForSearchTermMatchesTheTermAsAPattern(): void {
+	public function testGetOriginalPhrasesForSearchTermMatchesTheTermLiterally(): void {
 		$this->seed_translation_row( 'Alpha one', 'foo_bar', 'en' );
 		$this->seed_translation_row( 'Alpha two', 'fooXbar', 'en' );
+		$this->seed_translation_row( 'Alpha three', '100 things', 'en' );
+		$this->seed_translation_row( 'Alpha four', '100%', 'en' );
 		$this->seed_translation_row( 'Other language', 'foo_bar', 'de' );
+		$database = $this->plugin->database;
 
-		$found = $this->plugin->database->get_orignal_phrases_for_search_term( 'foo_bar', 'en' );
-
-		$this->assertSame( array( 'Alpha one', 'Alpha two' ), array_values( $found ), 'QUIRK: _ is a wildcard in the lookup' );
-		$this->assertSame( array(), $this->plugin->database->get_orignal_phrases_for_search_term( 'foo_bar', 'fr' ), 'a language with no matching translation finds nothing' );
+		$this->assertSame( array( 'Alpha one' ), array_values( $database->get_orignal_phrases_for_search_term( 'foo_bar', 'en' ) ), '_ is not a wildcard.' );
+		$this->assertSame( array( 'Alpha four' ), array_values( $database->get_orignal_phrases_for_search_term( '100%', 'en' ) ), '% is not a wildcard.' );
+		$this->assertSame( array(), $database->get_orignal_phrases_for_search_term( 'foo_bar', 'fr' ), 'A language with no matching translation finds nothing.' );
 	}
 
 	/**
