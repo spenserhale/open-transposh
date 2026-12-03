@@ -21,7 +21,7 @@ Success: the suite pins the SQL and the posts each search returns before anythin
 ## Acceptance criteria
 
 - Tests in `tests/Plugin/Plugin_Tests.php` and `tests/Database/Database_Tests.php` pin the generated clause, the extracted terms, and the posts returned for a plain word, an apostrophe, a quoted phrase, an accented word, several terms, sentence and exact modes, and a stored translation; they pass unchanged before and after the `prepare()` swap.
-- No value is interpolated into SQL by `posts_where_request()`; `vendor/bin/phpcs --standard=WordPress --sniffs=WordPress.DB.PreparedSQL` reports nothing for the method.
+- No value is interpolated into SQL by `posts_where_request()`: the only strings appended to the clause are `$wpdb->prepare()` results. WordPress Coding Standards cannot check this method, because it returns SQL for WordPress to execute instead of passing it to `$wpdb`, so the pinned expectations are the proof.
 - A term containing `_`, `%` or `\` matches literally in both the clause and the lookup: `foo_bar` no longer matches `foo bar`, and `C:\path` finds `C:\path`.
 - Search terms keep leading and trailing `n`, `r` and `\`: `run` searches for `run`.
 - `npm run test:php` is green and `docs/specs/search.md` describes the shipped behavior.

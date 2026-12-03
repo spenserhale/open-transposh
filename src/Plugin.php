@@ -1100,19 +1100,16 @@ class Plugin {
 			foreach ( (array) $q['search_terms'] as $term ) {
 				// now we'll get possible translations for this term
 				$possible_original_terms = $this->database->get_orignal_phrases_for_search_term( $term, $this->target_language );
-				$term                    = wp_slash( $term );
-				$search                  .= "{$searchand}(({$GLOBALS['wpdb']->posts}.post_title LIKE '{$n}{$term}{$n}') OR ({$GLOBALS['wpdb']->posts}.post_content LIKE '{$n}{$term}{$n}')";
+				$search                 .= $searchand . '(' . $this->get_post_like_clause( $n, $term );
 				foreach ( (array) $possible_original_terms as $term ) {
-					$term   = wp_slash( $term );
-					$search .= " OR ({$GLOBALS['wpdb']->posts}.post_title LIKE '{$n}{$term}{$n}') OR ({$GLOBALS['wpdb']->posts}.post_content LIKE '{$n}{$term}{$n}')";
+					$search .= ' OR ' . $this->get_post_like_clause( $n, $term );
 				}
 				// we moved this to here, so it really closes all of them
-				$search    .= ")";
+				$search    .= ')';
 				$searchand = ' AND ';
 			}
-			$term = esc_sql( $q['s'] );
 			if ( empty( $q['sentence'] ) && count( $q['search_terms'] ) > 1 && $q['search_terms'][0] != $q['s'] ) {
-				$search .= " OR ({$GLOBALS['wpdb']->posts}.post_title LIKE '{$n}{$term}{$n}') OR ({$GLOBALS['wpdb']->posts}.post_content LIKE '{$n}{$term}{$n}')";
+				$search .= ' OR ' . $this->get_post_like_clause( $n, $q['s'] );
 			}
 
 			if ( ! empty( $search ) ) {
@@ -1122,9 +1119,28 @@ class Plugin {
 				}
 			}
 		}
-		LogService::legacy_log( $search, 3 );
+		// The clause keeps prepare()'s placeholder mask until WordPress runs it; the log shows the real SQL.
+		LogService::legacy_log( $GLOBALS['wpdb']->remove_placeholder_escape( $search ), 3 );
 
 		return $search . $where;
+	}
+
+	/**
+	 * Builds the title and content comparison for one search term
+	 *
+	 * The term reaches the query only as a prepare() argument, never in the query text. prepare() masks
+	 * literal % in the result until $wpdb->query() removes the mask, exactly as core's own search clause does.
+	 *
+	 * @param string $wildcard '%' to match anywhere in a field, '' for an exact search.
+	 * @param string $term     The term to find.
+	 *
+	 * @return string "(posts.post_title LIKE %1) OR (posts.post_content LIKE %1)", ready for the WHERE clause
+	 */
+	private function get_post_like_clause( string $wildcard, string $term ): string {
+		$wpdb = $GLOBALS['wpdb'];
+		$like = $wildcard . $term . $wildcard;
+
+		return $wpdb->prepare( "({$wpdb->posts}.post_title LIKE %s) OR ({$wpdb->posts}.post_content LIKE %s)", $like, $like );
 	}
 
 	/**
