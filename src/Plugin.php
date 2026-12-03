@@ -1092,7 +1092,7 @@ class Plugin {
 			} else {
 				preg_match_all( '/".*?("|$)|((?<=[\\s",+])|^)[^\\s",+]+/', $q['s'], $matches );
 				$q['search_terms'] = array_map( static function ( $a ) {
-					return trim( $a, "\"'\\n\\r " );
+					return trim( $a, "\"'\n\r\t\v " );
 				}, $matches[0] );
 			}
 			$n         = ! empty( $q['exact'] ) ? '' : '%';

@@ -167,7 +167,7 @@ class Plugin_Tests extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Searches whose clause must come out identical from every step of the SQL hardening
+	 * The clause each kind of search term generates; the expectations are the SQL, character for character
 	 * (docs/plans/2026-12-03-search-sql-hardening.md).
 	 *
 	 * @return iterable<string, array> Typed term, the terms the plugin extracts, and the expected clause body, in that order.
@@ -228,41 +228,35 @@ class Plugin_Tests extends WP_UnitTestCase {
 			array( 'a%b_c\d' ),
 			'(' . self::like( '%a\\\\%b\\\\_c\\\\\\\\d%' ) . ')',
 		);
-	}
 
-	/**
-	 * Search behavior that the SQL hardening deliberately changes; each case names the defect it pins.
-	 *
-	 * @return iterable<string, array> Typed term, the terms the plugin extracts, and the expected clause body, in that order.
-	 */
-	public static function search_clause_quirk_provider(): iterable {
-		yield 'QUIRK: trim() strips a trailing r' => array(
+		// trim() keeps the letters at a term's edges; until 2.1.10 it ate leading and trailing n, r and \.
+		yield 'a trailing r is kept, with an underscore matched literally' => array(
 			'foo_bar',
-			array( 'foo_ba' ),
-			'(' . self::like( '%foo\\\\_ba%' ) . ')',
+			array( 'foo_bar' ),
+			'(' . self::like( '%foo\\\\_bar%' ) . ')',
 		);
 
-		yield 'QUIRK: trim() strips a leading n' => array(
+		yield 'a leading n is kept' => array(
 			'new york',
-			array( 'ew', 'york' ),
-			'(' . self::like( '%ew%' ) . ') AND (' . self::like( '%york%' ) . ') OR ' . self::like( '%new york%' ),
+			array( 'new', 'york' ),
+			'(' . self::like( '%new%' ) . ') AND (' . self::like( '%york%' ) . ') OR ' . self::like( '%new york%' ),
 		);
 
-		yield 'QUIRK: trim() strips a leading n and a trailing r' => array(
+		yield 'a leading n and a trailing r are kept' => array(
 			'run',
-			array( 'u' ),
-			'(' . self::like( '%u%' ) . ')',
+			array( 'run' ),
+			'(' . self::like( '%run%' ) . ')',
 		);
 
-		yield 'QUIRK: trim() strips a leading backslash' => array(
+		yield 'a leading backslash is kept and matched literally' => array(
 			'\path',
-			array( 'path' ),
-			'(' . self::like( '%path%' ) . ')',
+			array( '\path' ),
+			'(' . self::like( '%\\\\\\\\path%' ) . ')',
 		);
 	}
 
 	/**
-	 * Pins the clause for the searches that must survive every hardening step.
+	 * Pins the clause for each kind of search term: the expectations are the SQL, character for character.
 	 *
 	 * @param string $typed          What the visitor typed in the search box.
 	 * @param array  $expected_terms The terms the plugin extracts.
@@ -270,18 +264,6 @@ class Plugin_Tests extends WP_UnitTestCase {
 	 */
 	#[DataProvider( 'search_clause_provider' )]
 	public function testSearchClauseForTypedTerm( string $typed, array $expected_terms, string $expected_body ): void {
-		$this->assert_search_clause( $typed, $expected_terms, $expected_body );
-	}
-
-	/**
-	 * Pins the clause for the behaviors the hardening changes; each fix commits its new expectation.
-	 *
-	 * @param string $typed          What the visitor typed in the search box.
-	 * @param array  $expected_terms The terms the plugin extracts.
-	 * @param string $expected_body  The search conditions between the outer parentheses, with {posts} for the posts table.
-	 */
-	#[DataProvider( 'search_clause_quirk_provider' )]
-	public function testSearchClauseQuirks( string $typed, array $expected_terms, string $expected_body ): void {
 		$this->assert_search_clause( $typed, $expected_terms, $expected_body );
 	}
 
@@ -373,25 +355,37 @@ class Plugin_Tests extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The posts a search finds today, for the behaviors the hardening changes; each fix commits its new expectation.
+	 * Terms keep their first and last letters, so a search finds the posts that contain the term
+	 * and nothing else. Until 2.1.10 `trim()` ate leading and trailing `n`, `r` and `\`, and `run`
+	 * was searched as `u`.
 	 *
 	 * @return iterable<string, array> Typed term and the names of the fixtures the search finds, in that order.
 	 */
-	public static function search_result_quirk_provider(): iterable {
-		yield 'QUIRK: run is searched as u' => array(
+	public static function search_term_provider(): iterable {
+		yield 'run finds only the posts containing run'        => array(
 			'run',
-			array( 'accent', 'literal', 'words' ),
+			array( 'words' ),
+		);
+
+		yield 'sun keeps its trailing n'                        => array(
+			'sun',
+			array( 'words' ),
+		);
+
+		yield 'new road keeps its leading n'                    => array(
+			'new road',
+			array( 'words' ),
 		);
 	}
 
 	/**
-	 * Pins the posts found for the behaviors the hardening changes.
+	 * Pins the posts found for terms that begin or end with the letters the old trim() removed.
 	 *
-	 * @param string $typed                   What the visitor typed in the search box.
-	 * @param array  $expected_fixture_names  Sorted names of the fixtures the search finds.
+	 * @param string $typed                  What the visitor typed in the search box.
+	 * @param array  $expected_fixture_names Sorted names of the fixtures the search finds.
 	 */
-	#[DataProvider( 'search_result_quirk_provider' )]
-	public function testSearchResultQuirks( string $typed, array $expected_fixture_names ): void {
+	#[DataProvider( 'search_term_provider' )]
+	public function testSearchKeepsTheWholeTerm( string $typed, array $expected_fixture_names ): void {
 		$this->search_fixtures();
 
 		$this->assertSame( $expected_fixture_names, $this->search_fixture_names_for( $typed ) );

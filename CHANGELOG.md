@@ -15,6 +15,7 @@ Releases up to 2.1.7 predate this file; see the [GitHub releases](https://github
 ### Fixed
 
 - Search terms containing `_`, `%` or `\` now match those characters literally, in both the post clause and the stored-translation lookup, as they do in WordPress search. `_` and `%` no longer act as wildcards, so `foo_bar` no longer matches `foo bar`, and a search for `C:\path` finds `C:\path` instead of `C:path`.
+- Search terms keep their leading and trailing `n`, `r` and `\`. The plugin trimmed those characters from every term since its 2022 refactor, so `run` was searched as `u`, matching almost every post, and `new road` as `ew road`.
 
 ## [2.1.9] - 2026-12-03
 
