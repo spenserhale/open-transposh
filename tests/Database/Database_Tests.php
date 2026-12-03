@@ -362,6 +362,45 @@ class Database_Tests extends WP_UnitTestCase {
 		}
 	}
 
+	/**
+	 * Characterizes get_orignal_phrases_for_search_term() ahead of its SQL rewrite: the term
+	 * reaches LIKE unescaped, so `_` currently matches any character.
+	 */
+	public function testGetOriginalPhrasesForSearchTermMatchesTheTermAsAPattern(): void {
+		$this->seed_translation_row( 'Alpha one', 'foo_bar', 'en' );
+		$this->seed_translation_row( 'Alpha two', 'fooXbar', 'en' );
+		$this->seed_translation_row( 'Other language', 'foo_bar', 'de' );
+
+		$found = $this->plugin->database->get_orignal_phrases_for_search_term( 'foo_bar', 'en' );
+
+		$this->assertSame( array( 'Alpha one', 'Alpha two' ), array_values( $found ), 'QUIRK: _ is a wildcard in the lookup' );
+		$this->assertSame( array(), $this->plugin->database->get_orignal_phrases_for_search_term( 'foo_bar', 'fr' ), 'a language with no matching translation finds nothing' );
+	}
+
+	/**
+	 * A term under three characters is too short to look up: nothing is queried and nothing is found.
+	 */
+	public function testGetOriginalPhrasesForSearchTermSkipsTermsUnderThreeCharacters(): void {
+		$this->seed_translation_row( 'Short', 'ab', 'en' );
+
+		$this->assertSame( array(), $this->plugin->database->get_orignal_phrases_for_search_term( 'ab', 'en' ) );
+	}
+
+	/**
+	 * The typed term is HTML-decoded before it is matched, and when one original contains another
+	 * only the shorter is kept, because matching it covers the longer.
+	 */
+	public function testGetOriginalPhrasesForSearchTermDecodesEntitiesAndKeepsTheShortestOriginal(): void {
+		$this->seed_translation_row( 'Welcome & hello', 'bonjour & salut', 'en' );
+		$this->seed_translation_row( 'Welcome', 'bonjour', 'en' );
+		$database = $this->plugin->database;
+
+		// Stored translations are plain text, and the typed term is HTML-decoded before it is matched.
+		$this->assertSame( array( 'Welcome & hello' ), array_values( $database->get_orignal_phrases_for_search_term( 'bonjour &amp; salut', 'en' ) ) );
+		// When one original contains another, only the shorter is kept: matching it covers the longer.
+		$this->assertSame( array( 'Welcome' ), array_values( $database->get_orignal_phrases_for_search_term( 'bonjour', 'en' ) ) );
+	}
+
 	private function seed_log_row( string $original, string $translated, string $timestamp ): void {
 		global $wpdb;
 		$wpdb->insert(
@@ -373,6 +412,27 @@ class Database_Tests extends WP_UnitTestCase {
 				'translated_by' => '127.0.0.1',
 				'source'       => 0,
 				'timestamp'    => $timestamp,
+			)
+		);
+	}
+
+	/**
+	 * Stores one automated translation for the lookup tests.
+	 *
+	 * @param string $original   The source phrase.
+	 * @param string $translated Its translation.
+	 * @param string $lang       The language the translation is in.
+	 */
+	private function seed_translation_row( string $original, string $translated, string $lang ): void {
+		global $wpdb;
+		$wpdb->insert(
+			$this->translation_table(),
+			array(
+				'original'      => $original,
+				'lang'          => $lang,
+				'translated'    => $translated,
+				'translated_by' => 'auto',
+				'source'        => 1,
 			)
 		);
 	}
