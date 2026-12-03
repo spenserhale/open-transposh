@@ -1,7 +1,7 @@
 ---
 title: "Plan: Make the wp-env test scripts independent of the checkout folder name"
 description: "npm run test:php fails when the clone is not named open-transposh; derive the mounted plugin folder from the checkout instead of hard-coding it."
-status: in-progress
+status: done
 date: 2026-12-03
 size: trivial
 specs: []

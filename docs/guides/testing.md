@@ -25,6 +25,8 @@ npm run env:start  # dev site on :8888, test site on :8889
 npm run test:php   # ./vendor/bin/phpunit inside tests-cli
 ```
 
+`test:php` and `test:php:install` pass `--env-cwd=wp-content/plugins/$(basename "$PWD")`, evaluated by npm's shell: wp-env mounts `"."` under the name of the folder that holds `.wp-env.json`, so the clone may be called anything and the scripts must not hard-code a folder name (doing so broke them twice, once per checkout name).
+
 `npm run test:php:install` reruns `composer install` inside the container; with host `vendor/` present it is a no-op. Useful lifecycle scripts: `npm run env:stop`, `npm run env:destroy` (removes all containers and data).
 
 The suite drops every table with the `wptests_` prefix in the tests database. The wp-env tests database is dedicated to this; never point a bare-metal run at a database a real site uses.
