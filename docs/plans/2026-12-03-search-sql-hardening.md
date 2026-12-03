@@ -1,7 +1,7 @@
 ---
 title: "Plan: Harden the translated-search SQL behind characterization tests"
 description: "Pin what site search returns today, build the search WHERE clause and its translation lookup with $wpdb->prepare(), match LIKE metacharacters literally, and stop trimming n and r from search terms; release 2.1.10."
-status: in-progress
+status: done
 date: 2026-12-03
 size: bounded
 specs: ["search"]
