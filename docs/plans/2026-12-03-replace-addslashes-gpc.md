@@ -1,7 +1,7 @@
 ---
 title: "Plan: Replace the deprecated addslashes_gpc() with wp_slash()"
 description: "WordPress 7.0 deprecates addslashes_gpc(); swap the two search-WHERE call sites to wp_slash(), its only body since 3.6, and release 2.1.9."
-status: in-progress
+status: done
 date: 2026-12-03
 size: trivial
 specs: []
@@ -17,7 +17,7 @@ Success: a site search emits no `addslashes_gpc()` deprecation on WordPress 7.0+
 
 - `Plugin::posts_where_request()` emits no errors or deprecations for a quoted search term that also matches a stored translation (regression test in `tests/Plugin/Plugin_Tests.php`).
 - The generated clause still slashes quotes in both the search term and the matching original (`LIKE '%it\'s%'`).
-- No `addslashes_gpc()` call remains (`git grep addslashes_gpc -- '*.php'` is empty).
+- No `addslashes_gpc()` call remains: `git grep addslashes_gpc -- '*.php'` only hits the regression test's docblock.
 - `npm run test:php` green.
 
 ## Non-goals
