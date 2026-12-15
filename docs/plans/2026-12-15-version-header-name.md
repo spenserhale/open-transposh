@@ -1,7 +1,7 @@
 ---
 title: "Plan: Give the version response header a valid name"
 description: "The translation Ajax handlers send a header named `Open Transposh`, which nginx rejects with a 502; rename it to `X-Open-Transposh` so saving translations works behind nginx."
-status: in-progress
+status: done
 date: 2026-12-15
 size: trivial
 specs: []
