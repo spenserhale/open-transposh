@@ -6,6 +6,21 @@ use OpenTransposh\Core\Utilities;
 use OpenTransposh\Logging\LogService;
 
 class Ajax_Controller {
+	/**
+	 * Name of the response header that tells a request reached the plugin and reports its versions.
+	 * Must be an RFC 9110 token: nginx answers 502 to a PHP response whose header name has a space.
+	 */
+	public const VERSION_HEADER_NAME = 'X-Open-Transposh';
+
+	/**
+	 * Sends the version header, so a response shows it came from the plugin's handler.
+	 *
+	 * @return void
+	 */
+	public static function send_version_header() {
+		header( self::VERSION_HEADER_NAME . ': v-' . TRANSPOSH_PLUGIN_VER . ' db_version-' . DB_VERSION );
+	}
+
 	public static function allow_cors() {
 		header( 'Access-Control-Allow-Origin: *' );
 		header( 'Access-Control-Allow-Methods: GET, POST, OPTIONS' );
@@ -14,7 +29,7 @@ class Ajax_Controller {
 	}
 
 	private static function send_headers() {
-		header( 'Open Transposh: v-' . TRANSPOSH_PLUGIN_VER . ' db_version-' . DB_VERSION );
+		self::send_version_header();
 		self::allow_cors();
 	}
 

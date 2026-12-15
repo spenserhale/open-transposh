@@ -379,7 +379,7 @@ class Database {
 		}
 
 		//add our own custom header - so we will know that we got here
-		header( "Open Transposh: v-" . TRANSPOSH_PLUGIN_VER . " db_version-" . DB_VERSION );
+		Ajax_Controller::send_version_header();
 
 		// translation log stuff, log either by param, user id, or ip
 		$loguser = $by;
@@ -768,8 +768,7 @@ SQL;
 		$original = esc_sql( html_entity_decode( $original, ENT_NOQUOTES, 'UTF-8' ) );
 
 		// add our own custom header - so we will know that we got here
-		// TODO - move to ajax file?
-		header( 'Open Transposh: v-' . TRANSPOSH_PLUGIN_VER . ' db_version-' . DB_VERSION );
+		Ajax_Controller::send_version_header();
 
 		$query = "SELECT translated, lang " .
 		         "FROM {$this->translation_table} " .

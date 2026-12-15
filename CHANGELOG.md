@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 Releases up to 2.1.7 predate this file; see the [GitHub releases](https://github.com/spenserhale/open-transposh/releases).
 
+## [Unreleased]
+
+### Fixed
+
+- Saving a translation no longer fails behind nginx. The translation Ajax handlers sent a response header named `Open Transposh`; a header name cannot contain a space, so nginx rejected the response with a 502 and the editor showed "Problem saving translation". The header is now `X-Open-Transposh`, with the same value.
+
 ## [2.1.10] - 2026-12-03
 
 ### Changed
